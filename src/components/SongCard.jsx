@@ -1,8 +1,8 @@
 import { useKaraoke } from '../contexts/KaraokeContext';
 import { IoPlaySharp, IoAddOutline } from 'react-icons/io5';
 
-export default function SongCard({ song }) {
-  const { addToQueue, playNow } = useKaraoke();
+export default function SongCard({ song, onSongClick }) {
+  const { addToQueue } = useKaraoke();
 
   const decodeHTML = (html) => {
     const txt = document.createElement('textarea');
@@ -12,7 +12,7 @@ export default function SongCard({ song }) {
 
   return (
     <div className="song-card">
-      <div className="song-card-thumbnail" onClick={() => playNow(song)}>
+      <div className="song-card-thumbnail" onClick={() => onSongClick(song)}>
         <img src={song.thumbnail} alt={song.title} loading="lazy" />
         <div className="song-card-overlay">
           <div className="song-card-play-btn">

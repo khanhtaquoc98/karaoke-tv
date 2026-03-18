@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { KaraokeProvider, useKaraoke } from './contexts/KaraokeContext';
 import Navbar from './components/Navbar';
 import SongCard from './components/SongCard';
 import QueueSidebar from './components/QueueSidebar';
 import PlayerBar from './components/PlayerBar';
 import YouTubePlayer from './components/YouTubePlayer';
-import AudioSettings from './components/AudioSettings';
 import MicControl from './components/MicControl';
-import { IoSearchOutline, IoMusicalNotes, IoTrendingUpOutline } from 'react-icons/io5';
+import SongActionPopup from './components/SongActionPopup';
+import { IoSearchOutline, IoMusicalNotes, IoTrendingUpOutline, IoChevronDownOutline } from 'react-icons/io5';
 import './index.css';
 
 function AppContent() {
@@ -16,11 +16,14 @@ function AppContent() {
     searchLoading,
     currentSong,
     searchYouTube,
+    playNow,
+    addToQueue,
   } = useKaraoke();
 
   const [activeTab, setActiveTab] = useState('home');
   const [queueOpen, setQueueOpen] = useState(false);
   const [heroSearch, setHeroSearch] = useState('');
+  const [popupSong, setPopupSong] = useState(null);
 
   const handleHeroSearch = (e) => {
     e.preventDefault();
@@ -29,6 +32,29 @@ function AppContent() {
       setActiveTab('search');
     }
   };
+
+  // Handle song click - show popup if something is playing, otherwise play directly
+  const handleSongClick = useCallback((song) => {
+    if (currentSong) {
+      // A song is currently playing/loaded, show popup
+      setPopupSong(song);
+    } else {
+      // No song playing, play directly and go to player
+      playNow(song);
+      setActiveTab('player');
+    }
+  }, [currentSong, playNow]);
+
+  const handlePopupPlayNow = useCallback((song) => {
+    playNow(song);
+    setPopupSong(null);
+    setActiveTab('player');
+  }, [playNow]);
+
+  const handlePopupAddToQueue = useCallback((song) => {
+    addToQueue(song);
+    setPopupSong(null);
+  }, [addToQueue]);
 
   const popularCategories = [
     'Nhạc Trẻ', 'Bolero', 'Nhạc Trịnh', 'Rap Việt',
@@ -53,7 +79,7 @@ function AppContent() {
       <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
 
       <div className="main-layout">
-        <div className={`main-content ${queueOpen ? 'with-queue' : ''}`}>
+        <div className={`main-content ${queueOpen ? 'with-queue' : ''} ${activeTab === 'player' ? 'player-mode' : ''}`}>
           {/* HOME TAB */}
           {activeTab === 'home' && (
             <>
@@ -183,63 +209,53 @@ function AppContent() {
               ) : (
                 <div className="search-results-grid">
                   {searchResults.map((song) => (
-                    <SongCard key={song.id} song={song} />
+                    <SongCard key={song.id} song={song} onSongClick={handleSongClick} />
                   ))}
                 </div>
               )}
             </div>
           )}
 
-          {/* PLAYER TAB */}
+          {/* PLAYER TAB - Full Screen */}
           {activeTab === 'player' && (
-            <>
+            <div className="player-fullscreen">
               {currentSong && (
-                <div className="now-playing-info">
-                  <span className="now-playing-badge">Đang phát</span>
-                  <span className="now-playing-title">
-                    {decodeHTML(currentSong.title)}
-                  </span>
+                <div className="player-fullscreen-header">
+                  <button
+                    className="player-back-btn"
+                    onClick={() => setActiveTab('search')}
+                  >
+                    <IoChevronDownOutline />
+                    <span>Quay lại</span>
+                  </button>
+                  <div className="player-fullscreen-now-playing">
+                    <span className="now-playing-badge">Đang phát</span>
+                    <span className="player-fullscreen-title">
+                      {decodeHTML(currentSong.title)}
+                    </span>
+                  </div>
                 </div>
               )}
 
-              <YouTubePlayer />
-
-              <MicControl />
-            </>
-          )}
-
-          {/* SETTINGS TAB */}
-          {activeTab === 'settings' && (
-            <>
-              <h2 className="section-title" style={{ marginBottom: '24px' }}>
-                ⚙️ Cài đặt âm thanh
-              </h2>
-              <MicControl />
-              <AudioSettings />
-
-              <div style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-md)',
-                padding: '24px',
-                marginTop: '20px',
-              }}>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '16px' }}>
-                  📖 Hướng dẫn sử dụng
-                </h3>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.8 }}>
-                  <p><strong>🎤 Echo:</strong> Tạo tiếng vang giống karaoke chuyên nghiệp. Tăng để có hiệu ứng karaoke mạnh hơn.</p>
-                  <p><strong>🔊 Bass:</strong> Tăng âm trầm giúp giọng hát ấm hơn, đầy đặn hơn.</p>
-                  <p><strong>🎵 Treble:</strong> Tăng âm cao giúp giọng hát sáng hơn, rõ ràng hơn.</p>
-                  <p><strong>🏛️ Reverb:</strong> Tạo hiệu ứng không gian phòng hát, nghe như hát trong phòng karaoke thật.</p>
-                  <p><strong>⏱️ Music Delay:</strong> Trễ nhạc YouTube để đồng bộ với mic. Nếu bạn nghe nhạc trước và tiếng mic sau, hãy tăng giá trị này.</p>
-                  <p><strong>🎼 Pitch:</strong> Tăng/giảm tone bài hát để phù hợp với giọng của bạn.</p>
-                </div>
+              <div className="player-fullscreen-video">
+                <YouTubePlayer />
               </div>
-            </>
+
+              <div className="player-fullscreen-controls">
+                <MicControl />
+              </div>
+            </div>
           )}
         </div>
       </div>
+
+      {/* Song Action Popup */}
+      <SongActionPopup
+        song={popupSong}
+        onPlayNow={handlePopupPlayNow}
+        onAddToQueue={handlePopupAddToQueue}
+        onClose={() => setPopupSong(null)}
+      />
 
       <QueueSidebar isOpen={queueOpen} onClose={() => setQueueOpen(false)} />
       <PlayerBar

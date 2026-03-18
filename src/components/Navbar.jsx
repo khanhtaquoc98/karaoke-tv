@@ -48,12 +48,6 @@ export default function Navbar({ activeTab, setActiveTab }) {
           >
             Đang phát
           </span>
-          <span
-            className={`nav-link ${activeTab === 'settings' ? 'active' : ''}`}
-            onClick={() => setActiveTab('settings')}
-          >
-            Cài đặt âm thanh
-          </span>
         </div>
       </div>
 
